@@ -6,17 +6,21 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import modelo.*
 import navegacion.Destino
 import navegacion.Navegador
+import kotlin.math.abs
 
 @Composable
 fun PantallaLista(
@@ -24,7 +28,13 @@ fun PantallaLista(
     navegador: Navegador,
     onPedirEliminar: (Contacto) -> Unit
 ) {
-    val visibles = gestor.visibles
+    var soloPreferidos by remember { mutableStateOf(false) }
+
+    val visibles = if (soloPreferidos) {
+        gestor.visibles.filter { it.preferido }
+    } else {
+        gestor.visibles
+    }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
@@ -44,10 +54,24 @@ fun PantallaLista(
             }
         }
 
-        Text(
-            text = "${visibles.size} de ${gestor.contactos.size} contactos",
-            style = MaterialTheme.typography.labelLarge
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "${visibles.size} de ${gestor.contactos.size} contactos",
+                style = MaterialTheme.typography.labelLarge
+            )
+            FilterChip(
+                selected = soloPreferidos,
+                onClick = { soloPreferidos = !soloPreferidos },
+                label = { Text("Solo preferidos") },
+                leadingIcon = if (soloPreferidos) {
+                    { Text("★") }
+                } else null
+            )
+        }
 
         if (visibles.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -102,6 +126,9 @@ fun FilaContacto(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        AvatarContacto(nombre = contacto.nombre, tamano = 42.dp)
+        Spacer(modifier = Modifier.width(12.dp))
+
         Column(modifier = Modifier.weight(1f)) {
             Text(contacto.nombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("${contacto.email} · ${contacto.telefono}", style = MaterialTheme.typography.bodyMedium)
@@ -150,7 +177,13 @@ fun PantallaDetalle(
                 Text("Volver")
             }
         } else {
-            Text(contacto.nombre, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                AvatarContacto(nombre = contacto.nombre, tamano = 64.dp)
+                Text(contacto.nombre, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            }
 
             CampoDetalle("Correo electrónico", contacto.email)
             CampoDetalle("Teléfono", contacto.telefono)
@@ -176,6 +209,47 @@ fun PantallaDetalle(
                 }
             }
         }
+    }
+}
+
+@Composable
+fun AvatarContacto(
+    nombre: String,
+    tamano: Dp = 44.dp,
+    modifier: Modifier = Modifier
+) {
+    val iniciales = nombre
+        .trim()
+        .split(Regex("\\s+"))
+        .filter { it.isNotEmpty() }
+        .take(2)
+        .map { it.first().uppercaseChar() }
+        .joinToString("")
+        .ifEmpty { "?" }
+
+    val paleta = listOf(
+        Color(0xFF5C6BC0), // Índigo
+        Color(0xFF26A69A), // Verde azulado
+        Color(0xFFEF5350), // Rojo suave
+        Color(0xFFAB47BC), // Púrpura
+        Color(0xFFFFA726), // Naranja
+        Color(0xFF42A5F5)  // Azul
+    )
+    val colorFondo = paleta[abs(nombre.hashCode()) % paleta.size]
+
+    Box(
+        modifier = modifier
+            .size(tamano)
+            .clip(CircleShape)
+            .background(colorFondo),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = iniciales,
+            color = Color.White,
+            style = if (tamano >= 56.dp) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 

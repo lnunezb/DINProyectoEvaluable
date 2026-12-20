@@ -59,12 +59,15 @@ class GestorContactos(iniciales: List<Contacto> = contactosDeEjemplo()) {
     var filtro by mutableStateOf("")
         private set
 
+    var soloPreferidos by mutableStateOf(false)
+        private set
+
     var seleccionadoId by mutableStateOf<Long?>(null)
         private set
 
     val visibles: List<Contacto>
         get() = contactos
-            .filter { it.coincideCon(filtro) }
+            .filter { it.coincideCon(filtro) && (!soloPreferidos || it.preferido) }
             .sortedWith(compareByDescending<Contacto> { it.preferido }.thenBy { it.nombre.lowercase() })
 
     fun busca(id: Long): Contacto? = contactos.find { it.id == id }
@@ -113,6 +116,10 @@ class GestorContactos(iniciales: List<Contacto> = contactosDeEjemplo()) {
 
     fun cambiaFiltro(texto: String) {
         filtro = texto.take(60)
+    }
+
+    fun cambiaSoloPreferidos(activo: Boolean) {
+        soloPreferidos = activo
     }
 }
 
